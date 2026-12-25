@@ -5,7 +5,7 @@ description: Turn off built-in ads, sponsored app installers and trackers on an 
 
 # PhoneQuiet
 
-Guide the owner in their own language. `phonequiet.py` is in this folder; it needs Python 3.9+ and Google's adb.
+Guide the owner in their own language. `phonequiet.py` is in this folder; it needs Python 3.11+ and Google's adb.
 
 1. Ask the owner to enable USB debugging, connect the cable and accept the prompt on the phone. Running any command prints these steps if no phone is found.
 2. If ads appear out of nowhere, run `python phonequiet.py who` and explain which apps opened ad screens. Showing ads is not proof of malware. `who --open PACKAGE` opens an app's page so the owner can uninstall it themselves.

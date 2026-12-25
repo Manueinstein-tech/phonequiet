@@ -27,7 +27,7 @@ PhoneQuiet reads the history Android already keeps, names the apps, and turns of
 **Windows:** download `PhoneQuiet.exe` from [Releases](../../releases) and open it. The first time, it offers to download Google's adb tool.
 The file is not signed, so Windows may warn you. You can compare its SHA-256 or run the source instead.
 
-**macOS, Linux or from source:** with [Python 3.9+](https://www.python.org/downloads/), run `python gui.py`.
+**macOS, Linux or from source:** with [Python 3.11+](https://www.python.org/downloads/), run `python gui.py`.
 
 ### Prepare the phone
 

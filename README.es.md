@@ -27,7 +27,7 @@ PhoneQuiet lee el historial que Android ya guarda, te dice qué apps son y apaga
 **Windows:** descarga `PhoneQuiet.exe` desde [Releases](../../releases) y ábrelo. La primera vez te ofrece descargar la herramienta adb de Google.
 El archivo no está firmado, así que Windows puede mostrar una advertencia. Puedes comparar su SHA-256 o usar el código fuente.
 
-**macOS, Linux o desde el código:** con [Python 3.9 o superior](https://www.python.org/downloads/), ejecuta `python gui.py`.
+**macOS, Linux o desde el código:** con [Python 3.11 o superior](https://www.python.org/downloads/), ejecuta `python gui.py`.
 
 ### Prepara el celular
 
