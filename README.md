@@ -19,8 +19,8 @@ Others start showing full-screen ads and never say who they are.
 PhoneQuiet reads the history Android already keeps, names the apps, and turns off the built-in ones.
 
 > [!WARNING]
-> **Early version (0.3).** Finding ads has worked on a Redmi Note 14 with Android 15. Turning apps off and undoing it has only been tested on a simulated phone.
-> Back up what matters, start with `scan`, and please [send a phone report](../../issues/new/choose).
+> **Early version (0.3).** Finding ads, and removing and restoring one built-in app, worked on a Redmi Note 14 with Android 15. Other models are untested.
+> Back up what matters, start with one app, and please [send a phone report](../../issues/new/choose).
 
 ## Use it
 
@@ -68,7 +68,7 @@ On any brand, it also looks for carrier app installers and Facebook's hidden ser
 ## Is it safe?
 
 - **It only touches a short, reviewed list.** Your launcher, keyboard, dialer and other default apps are skipped.
-- **It disables, it does not delete.** Your data stays on the phone.
+- **It disables apps instead of deleting them.** Recent Xiaomi phones block that, so PhoneQuiet asks whether to remove the app for your user only. The original stays in the system and undo reinstalls it.
 - **It saves a backup before each change**, so `undo` works even if the cable comes out halfway.
 - **It sends nothing anywhere.** It only goes online if you ask it to download adb from Google. The code has no dependencies.
 

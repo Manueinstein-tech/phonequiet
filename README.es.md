@@ -19,8 +19,8 @@ Otras empiezan a mostrar anuncios a pantalla completa y nunca dicen quiénes son
 PhoneQuiet lee el historial que Android ya guarda, te dice qué apps son y apaga las que venían de fábrica.
 
 > [!WARNING]
-> **Versión inicial (0.3).** Buscar anuncios funcionó en un Redmi Note 14 con Android 15. Apagar apps y deshacerlo solo se ha probado en un celular simulado.
-> Respalda lo importante, empieza con `scan` y, por favor, [envía un reporte de tu celular](../../issues/new/choose).
+> **Versión inicial (0.3).** Buscar anuncios, y quitar y restaurar una app de fábrica, funcionó en un Redmi Note 14 con Android 15. No se ha probado en otros modelos.
+> Respalda lo importante, empieza con una sola app y, por favor, [envía un reporte de tu celular](../../issues/new/choose).
 
 ## Cómo se usa
 
@@ -68,7 +68,7 @@ En cualquier marca busca también instaladores de operadoras y los servicios ocu
 ## ¿Es seguro?
 
 - **Solo toca una lista corta y revisada.** Se salta tu pantalla de inicio, teclado, teléfono y demás apps predeterminadas.
-- **Desactiva, no borra.** Tus datos siguen en el celular.
+- **Desactiva las apps en vez de borrarlas.** Los Xiaomi recientes lo impiden; en ese caso PhoneQuiet pregunta si quieres quitar la app solo para tu usuario. La original sigue en el sistema y deshacer la reinstala.
 - **Guarda un respaldo antes de cada cambio**, así que `undo` funciona aunque se suelte el cable a la mitad.
 - **No envía nada a ningún lado.** Solo se conecta a internet si le pides descargar adb de Google. El código no tiene dependencias.
 
