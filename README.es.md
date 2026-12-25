@@ -19,7 +19,7 @@ Otras empiezan a mostrar anuncios a pantalla completa y nunca dicen quiénes son
 PhoneQuiet lee el historial que Android ya guarda, te dice qué apps son y apaga las que venían de fábrica.
 
 > [!WARNING]
-> **Versión inicial (0.3).** En un Redmi Note 14 con Android 15 encontró apps que habían abierto anuncios, quitó una app de fábrica y la restauró. La hora exacta de un anuncio solo se ha probado con datos simulados. No se ha probado en otros modelos.
+> **Versión inicial (0.3).** En un Redmi Note 14 con Android 15 encontró apps que habían abierto anuncios, mostró la hora de uno reciente, quitó una app de fábrica y la restauró. No se ha probado en otros modelos.
 > Respalda lo importante, empieza con una sola app y, por favor, [envía un reporte de tu celular](../../issues/new/choose).
 
 ## Cómo se usa

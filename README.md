@@ -19,7 +19,7 @@ Others start showing full-screen ads and never say who they are.
 PhoneQuiet reads the history Android already keeps, names the apps, and turns off the built-in ones.
 
 > [!WARNING]
-> **Early version (0.3).** On a Redmi Note 14 with Android 15 it found apps that had opened ads, removed a built-in app and restored it. The exact time of an ad has only been tested with simulated data. Other models are untested.
+> **Early version (0.3).** On a Redmi Note 14 with Android 15 it found apps that had opened ads, showed the time of a recent one, removed a built-in app and restored it. Other models are untested.
 > Back up what matters, start with one app, and please [send a phone report](../../issues/new/choose).
 
 ## Use it
