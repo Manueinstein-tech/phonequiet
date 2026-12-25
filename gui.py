@@ -258,7 +258,8 @@ class App:
             for p in (p for p in found["todo"] if p["category"] == cat):
                 mark = self.marks[p["id"]] = tk.BooleanVar(self.root, cat in core.DEFAULT_CATEGORIES)
                 ttk.Checkbutton(c, text=p["name"], variable=mark).pack(anchor="w", pady=(6, 0))
-                detail = self.t["lose"].format(x=p["lose"][self.lang]).capitalize() if "lose" in p else self.t[cat]
+                detail = self.t["lose"].format(x=p["lose"][self.lang]) if "lose" in p else self.t[cat]
+                detail = detail[0].upper() + detail[1:]
                 tk.Label(c, text=detail, font=self.f["p"], bg=CARD, fg=SOFT).pack(anchor="w", padx=(24, 0))
         buttons = tk.Frame(c, bg=CARD)
         if found["todo"]:
