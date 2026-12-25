@@ -8,9 +8,9 @@ No root. Nothing to install on the phone. One click to undo.
 
 [Español](README.es.md) · [Supported brands](#supported-brands) · [Is it safe?](#is-it-safe)
 
-![PhoneQuiet window listing apps that showed ads and built-in ad apps](assets/window.png)
+![How to use PhoneQuiet: turn on USB debugging, connect the phone, see which app showed an ad and when, open it to uninstall it, and turn off built-in ad apps](assets/how-to.gif)
 
-<sub>Example data from the simulated phone used by the tests.</sub>
+<sub>The real window with example data. The phone is a drawing.</sub>
 
 </div>
 

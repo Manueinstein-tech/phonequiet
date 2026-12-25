@@ -8,9 +8,9 @@ Sin root. Sin instalar nada en el celular. Un clic para deshacer.
 
 [English](README.md) · [Marcas compatibles](#marcas-compatibles) · [¿Es seguro?](#es-seguro)
 
-![Ventana de PhoneQuiet con las apps que mostraron anuncios y las publicitarias de fábrica](assets/ventana.png)
+![Cómo usar PhoneQuiet: activar la depuración USB, conectar el celular, ver qué app mostró un anuncio y a qué hora, abrirla para desinstalarla y apagar las apps publicitarias de fábrica](assets/como-usar.gif)
 
-<sub>Datos de ejemplo del celular simulado que usan las pruebas.</sub>
+<sub>La ventana real con datos de ejemplo. El celular es un dibujo.</sub>
 
 </div>
 
