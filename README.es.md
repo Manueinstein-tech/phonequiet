@@ -2,7 +2,7 @@
 
 # PhoneQuiet
 
-**Tú pagaste el celular. Apágale los anuncios.**
+**Descubre qué app te mostró ese anuncio. Y apaga las que ya venían en tu celular.**
 
 Sin root. Sin instalar apps. Un comando para deshacer.
 
@@ -15,10 +15,11 @@ Sin root. Sin instalar apps. Un comando para deshacer.
 </div>
 
 Muchos celulares Android traen apps que muestran anuncios, instalan juegos patrocinados o rastrean cómo los usas.
-PhoneQuiet encuentra las que hay en *tu* celular, te explica cada una y las apaga.
+Otras empiezan a mostrar anuncios a pantalla completa y nunca dicen quiénes son.
+PhoneQuiet lee el historial que Android ya guarda, te dice qué apps son y apaga las que venían de fábrica.
 
 > [!WARNING]
-> **Versión inicial (0.1).** Pasa sus pruebas automáticas en un celular simulado, pero aún no se ha confirmado en modelos reales.
+> **Versión inicial (0.2).** `scan` funcionó en un Redmi Note 14 con Android 15. `clean` y `undo` solo se han probado en un celular simulado.
 > Respalda lo importante, empieza con `scan` y, por favor, [envía un reporte de tu celular](../../issues/new/choose).
 
 ## Cómo se usa
@@ -30,7 +31,8 @@ Necesitas [Python 3.9 o superior](https://www.python.org/downloads/) y [Platform
 3. En la computadora:
 
 ```bash
-python phonequiet.py scan     # solo mira, no cambia nada
+python phonequiet.py who      # ¿qué apps te mostraron anuncios? no cambia nada
+python phonequiet.py scan     # apps publicitarias de fábrica; no cambia nada
 python phonequiet.py clean    # apaga anuncios, instaladores y rastreadores
 python phonequiet.py undo     # vuelve a encender todo
 ```
@@ -39,6 +41,7 @@ En Windows puedes hacer doble clic en `run-windows.bat`: muestra el plan y pregu
 
 | Además | Qué hace |
 |---|---|
+| `who --open PAQUETE` | Abre la ficha de esa app en el celular para que la desinstales |
 | `clean --optional` | También apaga el navegador de la marca, su app de video y similares |
 | `clean --only PAQUETE` | Apaga solo las que indiques |
 | `clean --strong` | Si una app se resiste, la quita para tu usuario. `undo` la reinstala |
@@ -63,6 +66,14 @@ En cualquier marca busca también instaladores de operadoras y los servicios ocu
 - **No envía nada a ningún lado.** El código es un solo archivo legible, sin dependencias.
 
 Aun así, cada celular es distinto. Cambiar apps del sistema es bajo tu propio riesgo.
+
+## Qué puede ver `who` y qué no
+
+Reconoce las pantallas de las principales redes de anuncios en las últimas 24 horas y las apps que las abrieron antes.
+Si una apareció mientras usabas otra cosa, te lo dice. No ve anuncios flotantes, de páginas web ni banners pequeños.
+Mostrar anuncios no prueba que una app sea maliciosa: muchas apps gratuitas lo hacen abiertamente.
+
+El historial muestra qué apps usas y cuándo. PhoneQuiet lo lee y muestra el resultado; no lo guarda ni lo envía.
 
 ## Qué no hace
 

@@ -28,6 +28,8 @@ if phone.get("dead_after") and len(phone["log"]) > phone["dead_after"]:
     sys.exit(1)
 if cmd[0] == "getprop":
     done(phone["props"].get(cmd[1], ""))
+if line == "dumpsys usagestats":
+    done(phone.get("usage", ""))
 if line == "am get-current-user":
     done("0")
 if line.startswith("pm list packages -e"):

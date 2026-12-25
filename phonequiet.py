@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 HERE = Path(__file__).resolve().parent
 PACKAGE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 CATEGORIES = ("ads", "installer", "tracking", "optional")
@@ -32,6 +32,20 @@ PROTECTED = {
     "com.google.android.permissioncontroller", "com.miui.securitycenter", "com.miui.home",
     "com.xiaomi.finddevice", "com.sec.android.app.launcher", "com.samsung.android.fmm",
 }
+
+# Screens that belong to advertising networks. Android records the name of every screen an app opens.
+AD_SCREENS = {
+    "com.google.android.gms.ads.": "Google AdMob", "com.google.android.libraries.ads.": "Google AdMob",
+    "com.facebook.ads.": "Meta Audience Network", "com.applovin.": "AppLovin", "com.unity3d.ads.": "Unity Ads",
+    "com.unity3d.services.ads.": "Unity Ads", "com.ironsource.": "ironSource", "com.vungle.": "Vungle",
+    "com.mbridge.": "Mintegral", "com.bytedance.sdk.openadsdk.": "Pangle", "com.inmobi.": "InMobi",
+    "com.chartboost.": "Chartboost", "com.zeus.gmc.sdk.mobileads.": "Xiaomi ads", "com.startapp.": "Start.io",
+    "com.adcolony.": "AdColony", "sg.bigo.ads.": "BIGO Ads", "com.tapjoy.": "Tapjoy",
+}
+# Apps an ad can lead to, or that display ads on behalf of others: they are not the source.
+NOT_THE_SOURCE = {"android", "com.android.settings", "com.android.systemui", "com.android.chrome",
+                  "com.android.vending", "com.google.android.gms", "com.facebook.katana"}
+PROMO_CHANNEL = re.compile(r"recommend|market|promo|advert|offer|deal", re.I)
 
 BRANDS = {
     "xiaomi": ("xiaomi", "redmi", "poco"),
@@ -66,6 +80,16 @@ TEXT = {
         "undo_kept": "Failed ones stay in the backup, so you can run undo again.",
         "back": "Came back after an update:", "still": "Still quiet: {n} of {t} apps remain off.",
         "unknown_only": "Not in the list for this phone: {x}",
+        "who_today": "Full-screen ads in the last 24 hours",
+        "who_popup": "it appeared while you were using something else",
+        "who_none": "No full-screen ads recorded in the last 24 hours.",
+        "who_before": "Installed apps that have opened ad screens before",
+        "who_push": "Promotional notifications in the last 24 hours",
+        "who_clean": "Nothing suspicious found.",
+        "who_open": "To see an app on the phone and uninstall it there: python phonequiet.py who --open PACKAGE",
+        "who_limits": "Floating ads and ads inside web pages leave no record here.",
+        "who_missing": "That app is not installed: {x}",
+        "who_opened": "Look at the phone: the page of {x} is open.",
         "adb_error": "The phone did not answer: {x}",
     },
     "es": {
@@ -90,6 +114,16 @@ TEXT = {
         "undo_kept": "Las que fallaron siguen en el respaldo; puedes ejecutar undo otra vez.",
         "back": "Volvieron después de una actualización:", "still": "Todo tranquilo: {n} de {t} apps siguen apagadas.",
         "unknown_only": "No está en la lista para este celular: {x}",
+        "who_today": "Anuncios a pantalla completa en las últimas 24 horas",
+        "who_popup": "apareció mientras usabas otra cosa",
+        "who_none": "No hay anuncios a pantalla completa registrados en las últimas 24 horas.",
+        "who_before": "Apps instaladas que ya han abierto pantallas de anuncios",
+        "who_push": "Notificaciones promocionales en las últimas 24 horas",
+        "who_clean": "No se encontró nada sospechoso.",
+        "who_open": "Para ver una app en el celular y desinstalarla ahí: python phonequiet.py who --open PAQUETE",
+        "who_limits": "Los anuncios flotantes y los de páginas web no dejan registro aquí.",
+        "who_missing": "Esa app no está instalada: {x}",
+        "who_opened": "Mira el celular: se abrió la ficha de {x}.",
         "adb_error": "El celular no respondió: {x}",
     },
     "pt": {
@@ -114,6 +148,16 @@ TEXT = {
         "undo_kept": "Os que falharam continuam no backup; você pode executar undo de novo.",
         "back": "Voltaram depois de uma atualização:", "still": "Tudo tranquilo: {n} de {t} apps continuam desligados.",
         "unknown_only": "Não está na lista para este celular: {x}",
+        "who_today": "Anúncios em tela cheia nas últimas 24 horas",
+        "who_popup": "apareceu enquanto você usava outra coisa",
+        "who_none": "Nenhum anúncio em tela cheia registrado nas últimas 24 horas.",
+        "who_before": "Apps instalados que já abriram telas de anúncios",
+        "who_push": "Notificações promocionais nas últimas 24 horas",
+        "who_clean": "Nada suspeito encontrado.",
+        "who_open": "Para ver um app no celular e desinstalá-lo por lá: python phonequiet.py who --open PACOTE",
+        "who_limits": "Anúncios flutuantes e de páginas web não deixam registro aqui.",
+        "who_missing": "Esse app não está instalado: {x}",
+        "who_opened": "Olhe o celular: a página de {x} foi aberta.",
         "adb_error": "O celular não respondeu: {x}",
     },
 }
@@ -373,6 +417,74 @@ def cmd_undo(phone, args, t, lang):
     return 1 if failed else 0
 
 
+def ad_network(screen):
+    return next((name for prefix, name in AD_SCREENS.items() if screen.startswith(prefix)), None)
+
+
+def read_usage(text):
+    """Reads `dumpsys usagestats`: (ads in the last 24 h, apps with ad screens in older history, promo pushes)."""
+    ads, before, pushes = [], {}, {}
+    in_day, last_app = False, None
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line.startswith("Last 24 hour events"):
+            in_day, last_app = True, None
+        elif in_day and line.startswith("time="):
+            m = re.match(r'time="([^"]+)" type=(\w+) package=(\S+)(.*)', line)
+            if not m:
+                continue
+            when, kind, pkg, rest = m.groups()
+            if kind == "ACTIVITY_RESUMED":
+                screen = re.search(r" class=(\S+)", rest)
+                network = ad_network(screen.group(1)) if screen else None
+                if network and pkg not in NOT_THE_SOURCE:
+                    ads.append({"when": when, "id": pkg, "network": network, "popup": last_app not in (None, pkg)})
+                last_app = pkg
+            elif kind == "NOTIFICATION_INTERRUPTION":
+                channel = re.search(r" channelId=(\S+)", rest)
+                if channel and PROMO_CHANNEL.search(channel.group(1)):
+                    pushes[pkg] = pushes.get(pkg, 0) + 1
+        else:
+            in_day = False
+            m = re.match(r"Token \d+: \[([^\]]+)\]", line)
+            if m:
+                pkg, *names = m.group(1).split(", ")
+                networks = sorted({n for n in map(ad_network, names) if n})
+                if networks and pkg not in NOT_THE_SOURCE:
+                    before[pkg] = networks
+    return ads, before, pushes
+
+
+def cmd_who(phone, args, t, lang):
+    installed = phone.packages("-e")
+    if args.open:
+        if args.open not in installed:
+            raise QuietError(t["who_missing"].format(x=args.open))
+        phone.sh("am", "start", "--user", phone.user, "-a", "android.settings.APPLICATION_DETAILS_SETTINGS",
+                 "-d", "package:" + args.open)
+        print(t["who_opened"].format(x=args.open))
+        return 0
+    ads, before, pushes = read_usage(phone.sh("dumpsys", "usagestats"))
+    before = {p: n for p, n in before.items() if p in installed}
+    pushes = {p: n for p, n in pushes.items() if p in installed}
+    print(t["phone"].format(model=phone.model, android=phone.android))
+    print("\n" + (t["who_today"] if ads else t["who_none"]))
+    for ad in ads:
+        print("  {}  {}  ({}){}".format(ad["when"][11:16], ad["id"], ad["network"],
+                                        "  <- " + t["who_popup"] if ad["popup"] else ""))
+    if before:
+        print("\n" + t["who_before"])
+        for pkg, networks in sorted(before.items(), key=lambda x: (-len(x[1]), x[0])):
+            print("  - {}  ({})".format(pkg, ", ".join(networks)))
+    if pushes:
+        print("\n" + t["who_push"])
+        for pkg, n in sorted(pushes.items(), key=lambda x: (-x[1], x[0])):
+            print("  {:>3}  {}".format(n, pkg))
+    print("\n" + (t["who_open"] if ads or before or pushes else t["who_clean"]))
+    print(t["who_limits"])
+    return 0
+
+
 def cmd_check(phone, args, t, lang):
     names = {c["id"]: c["name"] for _, _, c in open_changes(phone) if c["state"] == "off"}
     if not names:
@@ -407,6 +519,8 @@ def main(argv=None):
     clean.add_argument("--yes", action="store_true", help="do not ask for confirmation")
     undo = sub.add_parser("undo", parents=[common], help="turn everything back on")
     undo.add_argument("--yes", action="store_true", help="do not ask for confirmation")
+    who = sub.add_parser("who", parents=[common], help="find which apps showed you ads; changes nothing")
+    who.add_argument("--open", metavar="PACKAGE", help="open that app's page on the phone, to uninstall it there")
     sub.add_parser("check", parents=[common], help="see whether a system update brought anything back")
     argv = sys.argv[1:] if argv is None else argv
     args = parser.parse_args(argv or ["clean"])  # double-click friendly: shows the plan, then asks
@@ -414,7 +528,8 @@ def main(argv=None):
     t = TEXT[lang]
     try:
         phone = connect(args.serial, t)
-        return {"scan": cmd_scan, "clean": cmd_clean, "undo": cmd_undo, "check": cmd_check}[args.command](phone, args, t, lang)
+        return {"scan": cmd_scan, "clean": cmd_clean, "undo": cmd_undo, "check": cmd_check,
+                "who": cmd_who}[args.command](phone, args, t, lang)
     except QuietError as e:
         print(e, file=sys.stderr)
         return 2

@@ -2,7 +2,7 @@
 
 # PhoneQuiet
 
-**You paid for the phone. Turn off its ads.**
+**Find out which app showed you that ad. Then turn off the ones your phone came with.**
 
 No root. No app to install. One command to undo.
 
@@ -15,10 +15,11 @@ No root. No app to install. One command to undo.
 </div>
 
 Many Android phones come with apps that show ads, install sponsored games or track how you use them.
-PhoneQuiet finds the ones on *your* phone, explains each one, and turns them off.
+Others start showing full-screen ads and never say who they are.
+PhoneQuiet reads the history Android already keeps, names the apps, and turns off the built-in ones.
 
 > [!WARNING]
-> **Early version (0.1).** It passes its automated tests on a simulated phone, but has not been confirmed on real models yet.
+> **Early version (0.2).** `scan` has worked on a Redmi Note 14 with Android 15. `clean` and `undo` have only been tested on a simulated phone.
 > Back up what matters, start with `scan`, and please [send a phone report](../../issues/new/choose).
 
 ## Use it
@@ -30,7 +31,8 @@ You need [Python 3.9+](https://www.python.org/downloads/) and [Google's Platform
 3. On the computer:
 
 ```bash
-python phonequiet.py scan     # look, change nothing
+python phonequiet.py who      # which apps showed you ads? changes nothing
+python phonequiet.py scan     # built-in ad apps on this phone; changes nothing
 python phonequiet.py clean    # turn off ads, installers and trackers
 python phonequiet.py undo     # turn everything back on
 ```
@@ -39,6 +41,7 @@ On Windows you can double-click `run-windows.bat`: it shows the plan and asks be
 
 | Also | What it does |
 |---|---|
+| `who --open PACKAGE` | Opens that app's page on the phone, so you can uninstall it |
 | `clean --optional` | Also turns off the brand's browser, video app and similar |
 | `clean --only PACKAGE` | Turns off just the ones you name |
 | `clean --strong` | If an app refuses, removes it for your user. `undo` reinstalls it |
@@ -63,6 +66,14 @@ On any brand, it also looks for carrier app installers and Facebook's hidden ser
 - **It sends nothing anywhere.** The code is one readable file with no dependencies.
 
 Still, phones differ. Changing system apps is at your own risk.
+
+## What `who` can and cannot see
+
+It recognizes the screens of the main ad networks in the last 24 hours, and the apps that opened them before.
+If one appeared while you were using something else, it says so. It cannot see floating ads, ads on web pages or small banners.
+Showing ads is not proof that an app is malicious: many free apps do it openly.
+
+The history shows which apps you use and when. PhoneQuiet reads it and prints the result; it does not save or send it.
 
 ## What it does not do
 

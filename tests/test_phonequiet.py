@@ -155,6 +155,59 @@ class Undoing(Base):
             self.assertNotIn("SECRET123", str(f) + (f.read_text() if f.is_file() else ""))
 
 
+USAGE = """user=0
+  Last 24 hour events (timeRange="24/12/2026, 3:39 p.m. - 25/12/2026, 3:39 p.m." )
+    time="2026-12-25 09:00:00" type=ACTIVITY_RESUMED package=com.miui.home class=com.miui.home.launcher.Launcher flags=0x0
+    time="2026-12-25 09:01:00" type=ACTIVITY_RESUMED package=com.torch class=com.google.android.gms.ads.AdActivity taskRootPackage=com.torch flags=0x0
+    time="2026-12-25 10:00:00" type=ACTIVITY_RESUMED package=com.game class=com.game.Main flags=0x0
+    time="2026-12-25 10:01:00" type=ACTIVITY_PAUSED package=com.game class=com.game.Main flags=0x0
+    time="2026-12-25 10:01:00" type=ACTIVITY_RESUMED package=com.game class=com.applovin.adview.FullscreenActivity flags=0x0
+    time="2026-12-25 11:00:00" type=NOTIFICATION_INTERRUPTION package=com.shop channelId=big_promo_push flags=0x0
+    time="2026-12-25 11:05:00" type=NOTIFICATION_INTERRUPTION package=com.whatsapp channelId=group_chat_defaults_5 flags=0x0
+  In-memory daily stats
+    time="2026-12-25 12:00:00" type=ACTIVITY_RESUMED package=com.other class=com.vungle.warren.AdActivity flags=0x0
+  UsageStatsDatabase:
+      Token 1: [com.miui.home]
+      Token 2: [com.reader, com.reader.Main, com.google.android.gms.ads.AdActivity, com.bytedance.sdk.openadsdk.activity.TTAdActivity]
+      Token 3: [com.uninstalled, com.google.android.gms.ads.AdActivity]
+      Token 4: [com.android.settings, com.facebook.ads.AudienceNetworkActivity]
+"""
+
+
+class Finding(Base):
+    def setUp(self):
+        super().setUp()
+        data = self.read()
+        for p in ("com.torch", "com.game", "com.shop", "com.reader", "com.android.settings"):
+            data["packages"][p] = "enabled"
+        self.write({**data, "usage": USAGE})
+
+    def test_reads_the_history(self):
+        ads, before, pushes = phonequiet.read_usage(USAGE.replace("\n", "\r\n"))
+        self.assertEqual([(a["id"], a["popup"]) for a in ads], [("com.torch", True), ("com.game", False)])
+        self.assertEqual(before["com.reader"], ["Google AdMob", "Pangle"])
+        self.assertNotIn("com.android.settings", before)
+        self.assertEqual(pushes, {"com.shop": 1})
+
+    def test_who_reports_and_changes_nothing(self):
+        code, out = self.run_cli("who")
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out, r"09:01  com\.torch .*something else")
+        self.assertIn("com.reader", out)
+        self.assertNotIn("com.uninstalled", out)
+        self.assertEqual(self.off(), set())
+        self.assertFalse((self.dir / "home").exists())
+
+    def test_open(self):
+        self.assertEqual(self.run_cli("who", "--open", "com.torch")[0], 0)
+        self.assertIn("package:com.torch", self.read()["log"][-1])
+        self.assertEqual(self.run_cli("who", "--open", "com.torch; reboot")[0], 2)
+
+    def test_phone_without_history(self):
+        self.edit(usage="")
+        self.assertIn("Nothing suspicious", self.run_cli("who")[1])
+
+
 class Connecting(Base):
     def test_messages(self):
         for devices, text in (({}, "No phone found"), ({"A": "unauthorized"}, "authorized"),
