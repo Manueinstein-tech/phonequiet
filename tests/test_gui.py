@@ -64,6 +64,17 @@ class Window(Base):
             self.assertTrue(self.click("Turn everything back on"))
         self.assertEqual(self.off(), set())
 
+    def test_refused_apps_can_be_removed_and_restored(self):
+        self.edit(refuses=[MSA])
+        for answers, state in (([True, False], "enabled"), ([True, True], "gone")):
+            with mock.patch.object(gui.messagebox, "askokcancel", side_effect=answers):
+                self.click("Turn off selected")
+                self.wait()
+            self.assertEqual(self.read()["packages"][MSA], state)
+        with mock.patch.object(gui.messagebox, "askokcancel", return_value=True):
+            self.click("Turn everything back on")
+        self.assertEqual(self.off(), set())
+
     def test_see_on_phone(self):
         self.assertTrue(self.click("See on phone"))
         self.assertIn("APPLICATION_DETAILS_SETTINGS", json.dumps(self.read()["log"][-1]))

@@ -96,10 +96,17 @@ class Cleaning(Base):
             code, _ = self.run_cli("clean")
         self.assertEqual((code, self.off()), (2, set()))
 
+    def test_nothing_off_does_not_ask_for_a_restart(self):
+        self.edit(refuses=[MSA])
+        _, out = self.run_cli("clean", "--yes", "--only", MSA)
+        self.assertIn("did not change", out)
+        self.assertNotIn("Restart", out)
+
     def test_refusal_is_reported_and_strong_works_and_is_undone(self):
         self.edit(refuses=[MSA])
         _, out = self.run_cli("clean", "--yes")
         self.assertIn("1 refused", out)
+        self.assertIn("Cannot disable system packages", out)
         self.assertNotIn(MSA, self.off())
         self.run_cli("clean", "--yes", "--strong")
         self.assertEqual(self.read()["packages"][MSA], "gone")

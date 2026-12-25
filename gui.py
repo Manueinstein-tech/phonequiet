@@ -31,6 +31,7 @@ TEXT = {
         "open": "See on phone", "opened": "Look at your phone: from that page you can uninstall the app.",
         "factory": "Ad apps your phone came with", "factory_none": "None left on.", "turn_off": "Turn off selected",
         "ask_off": "Turn off {n} apps? You can undo this at any time.", "pick": "Select at least one app.",
+        "ask_strong": "Your phone did not allow turning these off:\n\n{x}\n\nRemove them for your user only? They stay in the phone's system, and the undo button reinstalls them.",
         "working": "Working. Do not unplug the phone...", "undo": "Turn everything back on ({n})",
         "ask_undo": "Turn {n} apps back on?", "error": "Something went wrong",
     },
@@ -47,6 +48,7 @@ TEXT = {
         "open": "Ver en el celular", "opened": "Mira tu celular: desde esa ficha puedes desinstalar la app.",
         "factory": "Apps publicitarias de fábrica", "factory_none": "No queda ninguna encendida.", "turn_off": "Apagar seleccionadas",
         "ask_off": "¿Apagar {n} apps? Puedes deshacerlo cuando quieras.", "pick": "Selecciona al menos una app.",
+        "ask_strong": "Tu celular no permitió apagar estas apps:\n\n{x}\n\n¿Quitarlas solo para tu usuario? Siguen guardadas en el sistema del celular y el botón de deshacer las reinstala.",
         "working": "Trabajando. No desconectes el celular...", "undo": "Volver a encender todo ({n})",
         "ask_undo": "¿Volver a encender {n} apps?", "error": "Algo salió mal",
     },
@@ -63,6 +65,7 @@ TEXT = {
         "open": "Ver no celular", "opened": "Olhe o celular: nessa página você pode desinstalar o app.",
         "factory": "Apps de publicidade de fábrica", "factory_none": "Nenhum continua ligado.", "turn_off": "Desligar selecionados",
         "ask_off": "Desligar {n} apps? Você pode desfazer quando quiser.", "pick": "Selecione pelo menos um app.",
+        "ask_strong": "Seu celular não permitiu desligar estes apps:\n\n{x}\n\nRemover só para o seu usuário? Eles continuam guardados no sistema do celular e o botão de desfazer os reinstala.",
         "working": "Trabalhando. Não desconecte o celular...", "undo": "Ligar tudo de novo ({n})",
         "ask_undo": "Ligar {n} apps de novo?", "error": "Algo deu errado",
     },
@@ -283,20 +286,39 @@ class App:
         if not chosen:
             self.status.configure(text=self.tr["pick"], fg=AMBER)
         elif messagebox.askokcancel("PhoneQuiet", self.tr["ask_off"].format(n=len(chosen)), parent=self.root):
-            self.change(lambda: core.turn_off_apps(self.found["phone"], chosen), "done")
+            self.turn_off_now(chosen)
+
+    def turn_off_now(self, chosen, strong=False):
+        phone, refused = self.found["phone"], []
+
+        def work():
+            return core.turn_off_apps(phone, chosen, strong,
+                                      lambda app, ok: ok or refused.append((app, phone.reason)))
+
+        def offer():
+            names = "\n".join("- " + app["name"] for app, _ in refused)
+            if refused and not strong and messagebox.askokcancel(
+                    "PhoneQuiet", self.tr["ask_strong"].format(x=names), icon="warning", default="cancel", parent=self.root):
+                self.turn_off_now([app for app, _ in refused], strong=True)
+            elif refused and refused[0][1]:
+                self.status.configure(text=self.status.cget("text") + "\n" + refused[0][1])
+        self.change(work, "done", offer)
 
     def undo(self):
         n = len({x["id"] for _, _, x in self.found["changes"]})
         if messagebox.askokcancel("PhoneQuiet", self.tr["ask_undo"].format(n=n), parent=self.root):
             self.change(lambda: core.restore_apps(self.found["phone"], self.found["changes"]), "undone")
 
-    def change(self, work, message):
+    def change(self, work, message, finally_=lambda: None):
         def after(result, error):
-            text = str(error) if error else self.t[message].format(n=result[0], f=result[1])
+            key = "none_off" if message == "done" and not error and not result[0] else message
+            text = str(error) if error else self.t[key].format(n=result[0], f=result[1])
 
             def refreshed(found, problem):
                 self.show(found, problem)
                 self.status.configure(text=text, fg=AMBER if error or result[1] else GREEN)
+                if not error and not problem:
+                    finally_()
             self.run(self.tr["searching"], lambda: read_phone(self.t), refreshed)
         self.run(self.tr["working"], work, after)
 

@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 HERE = Path(__file__).resolve().parent
 NO_WINDOW = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}  # no black flashes on Windows
 PACKAGE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
@@ -75,7 +75,8 @@ TEXT = {
         "cancelled": "Cancelled. Nothing was changed.", "dry": "Dry run: nothing was changed.",
         "off": "off", "failed": "not allowed by this phone",
         "strong_hint": "Some apps refused. --strong removes them for your user only; undo reinstalls them.",
-        "done": "{n} turned off, {f} refused. Restart the phone to finish.", "undo_hint": "To undo: python phonequiet.py undo",
+        "done": "{n} turned off, {f} refused. Restart the phone to finish.",
+        "none_off": "Nothing was turned off: {f} refused. Your phone did not change.", "undo_hint": "To undo: python phonequiet.py undo",
         "no_backup": "There is nothing to undo for this phone.",
         "undo_confirm": "Turn {n} apps back on? [y/N] ", "on": "on", "undone": "{n} restored, {f} failed.",
         "undo_kept": "Failed ones stay in the backup, so you can run undo again.",
@@ -109,7 +110,8 @@ TEXT = {
         "cancelled": "Cancelado. No se cambió nada.", "dry": "Simulación: no se cambió nada.",
         "off": "apagada", "failed": "este celular no lo permite",
         "strong_hint": "Algunas apps se resistieron. --strong las quita solo para tu usuario; undo las reinstala.",
-        "done": "{n} apagadas, {f} se resistieron. Reinicia el celular para terminar.", "undo_hint": "Para deshacer: python phonequiet.py undo",
+        "done": "{n} apagadas, {f} se resistieron. Reinicia el celular para terminar.",
+        "none_off": "No se apagó ninguna: {f} se resistieron. Tu celular no cambió.", "undo_hint": "Para deshacer: python phonequiet.py undo",
         "no_backup": "No hay nada que deshacer en este celular.",
         "undo_confirm": "¿Volver a encender {n} apps? [s/N] ", "on": "encendida", "undone": "{n} restauradas, {f} fallaron.",
         "undo_kept": "Las que fallaron siguen en el respaldo; puedes ejecutar undo otra vez.",
@@ -143,7 +145,8 @@ TEXT = {
         "cancelled": "Cancelado. Nada foi alterado.", "dry": "Simulação: nada foi alterado.",
         "off": "desligado", "failed": "este celular não permite",
         "strong_hint": "Alguns apps resistiram. --strong os remove só para o seu usuário; undo reinstala.",
-        "done": "{n} desligados, {f} resistiram. Reinicie o celular para concluir.", "undo_hint": "Para desfazer: python phonequiet.py undo",
+        "done": "{n} desligados, {f} resistiram. Reinicie o celular para concluir.",
+        "none_off": "Nada foi desligado: {f} resistiram. Seu celular não mudou.", "undo_hint": "Para desfazer: python phonequiet.py undo",
         "no_backup": "Não há nada para desfazer neste celular.",
         "undo_confirm": "Ligar {n} apps de novo? [s/N] ", "on": "ligado", "undone": "{n} restaurados, {f} falharam.",
         "undo_kept": "Os que falharam continuam no backup; você pode executar undo de novo.",
@@ -202,7 +205,15 @@ def find_adb():
     return shutil.which("adb")
 
 
+def first_error(output):
+    """The line where the phone says why, without the stack trace."""
+    lines = [x.strip() for x in output.splitlines() if x.strip()]
+    return next((x for x in lines if re.search(r"exception|error|failure|cannot|not allowed", x, re.I)), "")[:200]
+
+
 class Phone:
+    reason = ""
+
     def __init__(self, adb, serial, t):
         self.adb, self.serial, self.t = adb, serial, t
         self.brand_raw = " ".join(self.prop(k) for k in ("ro.product.manufacturer", "ro.product.brand")).lower()
@@ -252,11 +263,11 @@ class Phone:
 
     def turn_off(self, pkg, strong):
         """Returns the method that worked, or None. The phone's own list is the proof, not adb's message."""
-        self.sh("pm", "disable-user", "--user", self.user, pkg)
+        self.reason = first_error(self.sh("pm", "disable-user", "--user", self.user, pkg))
         if pkg not in self.packages("-e"):
             return "disable"
         if strong:
-            self.sh("pm", "uninstall", "-k", "--user", self.user, pkg)
+            self.reason = first_error(self.sh("pm", "uninstall", "-k", "--user", self.user, pkg))
             if pkg not in self.packages("-e"):
                 return "uninstall"
         return None
@@ -325,6 +336,8 @@ def turn_off_apps(phone, todo, strong=False, report=lambda app, ok: None):
         save(path, data)
         how = phone.turn_off(p["id"], strong)
         change.update(state="off" if how else "refused", how=how)
+        if not how:
+            change["reason"] = phone.reason
         save(path, data)
         off, failed = off + bool(how), failed + (not how)
         report(p, bool(how))
@@ -411,8 +424,9 @@ def cmd_clean(phone, args, t, lang):
         return 1
     print()
     off, failed = turn_off_apps(phone, todo, args.strong, lambda p, ok: print(
-        "  {} {}: {}".format("+" if ok else "!", p["name"], t["off"] if ok else t["failed"])))
-    print("\n" + t["done"].format(n=off, f=failed))
+        "  {} {}: {}".format("+" if ok else "!", p["name"], t["off"] if ok else t["failed"])
+        + ("" if ok or not phone.reason else "\n      " + phone.reason)))
+    print("\n" + t["done" if off else "none_off"].format(n=off, f=failed))
     if failed and not args.strong:
         print(t["strong_hint"])
     if off:
