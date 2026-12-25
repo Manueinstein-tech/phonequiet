@@ -1,4 +1,4 @@
-# Push a tag such as v0.3.0 to build PhoneQuiet.exe and attach it to a release.
+# Publish a release (or push a tag) named like v0.3.1: this builds PhoneQuiet.exe and attaches it.
 name: release
 on:
   push:
@@ -22,4 +22,5 @@ jobs:
         shell: bash
         run: |
           (cd dist && sha256sum PhoneQuiet.exe > PhoneQuiet.exe.sha256)
-          gh release create "$GITHUB_REF_NAME" dist/PhoneQuiet.exe dist/PhoneQuiet.exe.sha256 --generate-notes
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/PhoneQuiet.exe dist/PhoneQuiet.exe.sha256 --clobber
