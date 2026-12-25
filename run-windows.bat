@@ -1,4 +1,4 @@
 @echo off
 cd /d "%~dp0"
-where py >nul 2>nul && (py -3 phonequiet.py %*) || (python phonequiet.py %*)
-pause
+where py >nul 2>nul && (py -3 gui.py) || (python gui.py)
+if errorlevel 1 pause

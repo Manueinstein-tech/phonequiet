@@ -4,13 +4,13 @@
 
 **Find out which app showed you that ad. Then turn off the ones your phone came with.**
 
-No root. No app to install. One command to undo.
+No root. Nothing to install on the phone. One click to undo.
 
 [Español](README.es.md) · [Supported brands](#supported-brands) · [Is it safe?](#is-it-safe)
 
-![PhoneQuiet finding and turning off ad apps on a simulated phone](assets/demo.gif)
+![PhoneQuiet window listing apps that showed ads and built-in ad apps](assets/window.png)
 
-<sub>Recorded on the simulated phone used by the tests.</sub>
+<sub>Example data from the simulated phone used by the tests.</sub>
 
 </div>
 
@@ -19,16 +19,25 @@ Others start showing full-screen ads and never say who they are.
 PhoneQuiet reads the history Android already keeps, names the apps, and turns off the built-in ones.
 
 > [!WARNING]
-> **Early version (0.2).** `scan` has worked on a Redmi Note 14 with Android 15. `clean` and `undo` have only been tested on a simulated phone.
+> **Early version (0.3).** Finding ads has worked on a Redmi Note 14 with Android 15. Turning apps off and undoing it has only been tested on a simulated phone.
 > Back up what matters, start with `scan`, and please [send a phone report](../../issues/new/choose).
 
 ## Use it
 
-You need [Python 3.9+](https://www.python.org/downloads/) and [Google's Platform-Tools](https://developer.android.com/tools/releases/platform-tools), unzipped inside this folder.
+**Windows:** download `PhoneQuiet.exe` from [Releases](../../releases) and open it. The first time, it offers to download Google's adb tool.
+The file is not signed, so Windows may warn you. You can compare its SHA-256 or run the source instead.
 
-1. On the phone, open **Settings > About phone** and tap **Build number** 7 times.
+**macOS, Linux or from source:** with [Python 3.9+](https://www.python.org/downloads/), run `python gui.py`.
+
+### Prepare the phone
+
+1. On the phone, open **Settings > About phone** and tap **Build number** 7 times (Xiaomi: **OS version**).
 2. In **Developer options**, turn on **USB debugging**. Connect the cable and accept the prompt.
-3. On the computer:
+3. Turn USB debugging off when you finish.
+
+### Prefer the terminal?
+
+![The same steps in a terminal, on a simulated phone](assets/demo.gif)
 
 ```bash
 python phonequiet.py who      # which apps showed you ads? changes nothing
@@ -36,8 +45,6 @@ python phonequiet.py scan     # built-in ad apps on this phone; changes nothing
 python phonequiet.py clean    # turn off ads, installers and trackers
 python phonequiet.py undo     # turn everything back on
 ```
-
-On Windows you can double-click `run-windows.bat`: it shows the plan and asks before doing anything.
 
 | Also | What it does |
 |---|---|
@@ -63,7 +70,7 @@ On any brand, it also looks for carrier app installers and Facebook's hidden ser
 - **It only touches a short, reviewed list.** Your launcher, keyboard, dialer and other default apps are skipped.
 - **It disables, it does not delete.** Your data stays on the phone.
 - **It saves a backup before each change**, so `undo` works even if the cable comes out halfway.
-- **It sends nothing anywhere.** The code is one readable file with no dependencies.
+- **It sends nothing anywhere.** It only goes online if you ask it to download adb from Google. The code has no dependencies.
 
 Still, phones differ. Changing system apps is at your own risk.
 

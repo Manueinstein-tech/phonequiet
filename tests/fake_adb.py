@@ -15,6 +15,8 @@ def done(text="", code=0):
     sys.exit(code)
 
 
+if args == ["start-server"]:
+    done()
 if args == ["devices"]:
     done("List of devices attached\n" + "\n".join("%s\t%s" % x for x in phone["devices"].items()) + "\n")
 assert args[0] == "-s" and args[2] == "shell", args

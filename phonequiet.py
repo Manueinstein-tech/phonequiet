@@ -15,8 +15,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 HERE = Path(__file__).resolve().parent
+NO_WINDOW = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}  # no black flashes on Windows
 PACKAGE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 CATEGORIES = ("ads", "installer", "tracking", "optional")
 DEFAULT_CATEGORIES = ("ads", "installer", "tracking")
@@ -187,10 +188,18 @@ def load_packages(path=HERE / "packages.json"):
     return items
 
 
+def home():
+    return Path(os.environ.get("PHONEQUIET_HOME") or Path.home() / ".phonequiet")
+
+
 def find_adb():
     exe = "adb.exe" if os.name == "nt" else "adb"
-    local = HERE / "platform-tools" / exe
-    return os.environ.get("PHONEQUIET_ADB") or (str(local) if local.is_file() else shutil.which("adb"))
+    if os.environ.get("PHONEQUIET_ADB"):
+        return os.environ["PHONEQUIET_ADB"]
+    for folder in (HERE, Path(sys.executable).parent, home()):
+        if (folder / "platform-tools" / exe).is_file():
+            return str(folder / "platform-tools" / exe)
+    return shutil.which("adb")
 
 
 class Phone:
@@ -207,7 +216,7 @@ class Phone:
     def sh(self, *args):
         try:
             r = subprocess.run([self.adb, "-s", self.serial, "shell", *args], capture_output=True,
-                               text=True, encoding="utf-8", errors="replace", timeout=60, stdin=subprocess.DEVNULL)
+                               text=True, encoding="utf-8", errors="replace", timeout=60, stdin=subprocess.DEVNULL, **NO_WINDOW)
         except (OSError, subprocess.TimeoutExpired) as e:
             raise QuietError(self.t["adb_error"].format(x=e))
         if r.returncode and re.search(r"(device .*(not found|offline)|no devices|unauthorized)", r.stderr):
@@ -264,8 +273,11 @@ def connect(serial, t):
     if not adb:
         raise QuietError(t["no_adb"])
     try:
+        # Started on its own: a server born inside a captured call would keep that call waiting on Windows.
+        subprocess.run([adb, "start-server"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=60, **NO_WINDOW)
         out = subprocess.run([adb, "devices"], capture_output=True, text=True, encoding="utf-8",
-                             errors="replace", timeout=60, stdin=subprocess.DEVNULL).stdout
+                             errors="replace", timeout=60, stdin=subprocess.DEVNULL, **NO_WINDOW).stdout
     except (OSError, subprocess.TimeoutExpired) as e:
         raise QuietError(t["adb_error"].format(x=e))
     rows = [line.split("\t") for line in out.splitlines() if "\t" in line]
@@ -283,8 +295,7 @@ def connect(serial, t):
 # ---------- backups: written before each change, so a pulled cable never loses track ----------
 
 def backup_dir(phone):
-    root = Path(os.environ.get("PHONEQUIET_HOME") or Path.home() / ".phonequiet")
-    return root / hashlib.sha256(phone.serial.encode()).hexdigest()[:12]
+    return home() / hashlib.sha256(phone.serial.encode()).hexdigest()[:12]
 
 
 def save(path, data):
@@ -302,6 +313,36 @@ def open_changes(phone):
         if data["user"] == phone.user:
             result += [(path, data, c) for c in data["changes"] if c["state"] in ("started", "off")]
     return result
+
+
+def turn_off_apps(phone, todo, strong=False, report=lambda app, ok: None):
+    path = backup_dir(phone) / (datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".json")
+    data = {"tool": VERSION, "model": phone.model, "android": phone.android, "user": phone.user, "changes": []}
+    off = failed = 0
+    for p in todo:
+        change = {"id": p["id"], "name": p["name"], "state": "started"}
+        data["changes"].append(change)
+        save(path, data)
+        how = phone.turn_off(p["id"], strong)
+        change.update(state="off" if how else "refused", how=how)
+        save(path, data)
+        off, failed = off + bool(how), failed + (not how)
+        report(p, bool(how))
+    return off, failed
+
+
+def restore_apps(phone, changes, report=lambda name, ok: None):
+    ok = failed = 0
+    for pkg, name in {c["id"]: c["name"] for _, _, c in changes}.items():
+        restored = phone.turn_on(pkg)
+        if restored:
+            for path, data, c in changes:
+                if c["id"] == pkg:
+                    c["state"] = "undone"
+                    save(path, data)
+        ok, failed = ok + restored, failed + (not restored)
+        report(name, restored)
+    return ok, failed
 
 
 # ---------- commands ----------
@@ -368,20 +409,9 @@ def cmd_clean(phone, args, t, lang):
         return 0
     if not confirm(t["confirm"].format(n=len(todo)), args, t):
         return 1
-    path = backup_dir(phone) / (datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".json")
-    data = {"tool": VERSION, "model": phone.model, "android": phone.android, "user": phone.user, "changes": []}
     print()
-    off = failed = 0
-    for p in todo:
-        change = {"id": p["id"], "name": p["name"], "state": "started"}
-        data["changes"].append(change)
-        save(path, data)
-        how = phone.turn_off(p["id"], args.strong)
-        change["state"] = "off" if how else "refused"
-        change["how"] = how
-        save(path, data)
-        off, failed = off + bool(how), failed + (not how)
-        print("  {} {}: {}".format("+" if how else "!", p["name"], t["off"] if how else t["failed"]))
+    off, failed = turn_off_apps(phone, todo, args.strong, lambda p, ok: print(
+        "  {} {}: {}".format("+" if ok else "!", p["name"], t["off"] if ok else t["failed"])))
     print("\n" + t["done"].format(n=off, f=failed))
     if failed and not args.strong:
         print(t["strong_hint"])
@@ -401,16 +431,8 @@ def cmd_undo(phone, args, t, lang):
         print("  - {}  [{}]".format(name, pkg))
     if not confirm(t["undo_confirm"].format(n=len(names)), args, t):
         return 1
-    ok = failed = 0
-    for pkg, name in names.items():
-        restored = phone.turn_on(pkg)
-        if restored:
-            for path, data, c in changes:
-                if c["id"] == pkg:
-                    c["state"] = "undone"
-                    save(path, data)
-        ok, failed = ok + restored, failed + (not restored)
-        print("  {} {}: {}".format("+" if restored else "!", name, t["on"] if restored else t["failed"]))
+    ok, failed = restore_apps(phone, changes, lambda name, done: print(
+        "  {} {}: {}".format("+" if done else "!", name, t["on"] if done else t["failed"])))
     print("\n" + t["undone"].format(n=ok, f=failed))
     if failed:
         print(t["undo_kept"])
@@ -455,18 +477,26 @@ def read_usage(text):
     return ads, before, pushes
 
 
-def cmd_who(phone, args, t, lang):
+def find_ads(phone):
     installed = phone.packages("-e")
+    ads, before, pushes = read_usage(phone.sh("dumpsys", "usagestats"))
+    here = lambda d: {p: n for p, n in d.items() if p in installed}  # an uninstalled culprit is already solved
+    return [a for a in ads if a["id"] in installed], here(before), here(pushes)
+
+
+def open_app_page(phone, pkg):
+    if pkg not in phone.packages("-e"):
+        raise QuietError(phone.t["who_missing"].format(x=pkg))
+    phone.sh("am", "start", "--user", phone.user, "-a", "android.settings.APPLICATION_DETAILS_SETTINGS",
+             "-d", "package:" + pkg)
+
+
+def cmd_who(phone, args, t, lang):
     if args.open:
-        if args.open not in installed:
-            raise QuietError(t["who_missing"].format(x=args.open))
-        phone.sh("am", "start", "--user", phone.user, "-a", "android.settings.APPLICATION_DETAILS_SETTINGS",
-                 "-d", "package:" + args.open)
+        open_app_page(phone, args.open)
         print(t["who_opened"].format(x=args.open))
         return 0
-    ads, before, pushes = read_usage(phone.sh("dumpsys", "usagestats"))
-    before = {p: n for p, n in before.items() if p in installed}
-    pushes = {p: n for p, n in pushes.items() if p in installed}
+    ads, before, pushes = find_ads(phone)
     print(t["phone"].format(model=phone.model, android=phone.android))
     print("\n" + (t["who_today"] if ads else t["who_none"]))
     for ad in ads:

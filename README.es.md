@@ -4,13 +4,13 @@
 
 **Descubre qué app te mostró ese anuncio. Y apaga las que ya venían en tu celular.**
 
-Sin root. Sin instalar apps. Un comando para deshacer.
+Sin root. Sin instalar nada en el celular. Un clic para deshacer.
 
 [English](README.md) · [Marcas compatibles](#marcas-compatibles) · [¿Es seguro?](#es-seguro)
 
-![PhoneQuiet encuentra y apaga apps con anuncios en un celular simulado](assets/demo.gif)
+![Ventana de PhoneQuiet con las apps que mostraron anuncios y las publicitarias de fábrica](assets/ventana.png)
 
-<sub>Grabado con el celular simulado que usan las pruebas.</sub>
+<sub>Datos de ejemplo del celular simulado que usan las pruebas.</sub>
 
 </div>
 
@@ -19,16 +19,25 @@ Otras empiezan a mostrar anuncios a pantalla completa y nunca dicen quiénes son
 PhoneQuiet lee el historial que Android ya guarda, te dice qué apps son y apaga las que venían de fábrica.
 
 > [!WARNING]
-> **Versión inicial (0.2).** `scan` funcionó en un Redmi Note 14 con Android 15. `clean` y `undo` solo se han probado en un celular simulado.
+> **Versión inicial (0.3).** Buscar anuncios funcionó en un Redmi Note 14 con Android 15. Apagar apps y deshacerlo solo se ha probado en un celular simulado.
 > Respalda lo importante, empieza con `scan` y, por favor, [envía un reporte de tu celular](../../issues/new/choose).
 
 ## Cómo se usa
 
-Necesitas [Python 3.9 o superior](https://www.python.org/downloads/) y [Platform-Tools de Google](https://developer.android.com/tools/releases/platform-tools), descomprimido dentro de esta carpeta.
+**Windows:** descarga `PhoneQuiet.exe` desde [Releases](../../releases) y ábrelo. La primera vez te ofrece descargar la herramienta adb de Google.
+El archivo no está firmado, así que Windows puede mostrar una advertencia. Puedes comparar su SHA-256 o usar el código fuente.
 
-1. En el celular, abre **Ajustes > Acerca del teléfono** y toca 7 veces **Número de compilación** (en Xiaomi, **Versión de MIUI/OS**).
+**macOS, Linux o desde el código:** con [Python 3.9 o superior](https://www.python.org/downloads/), ejecuta `python gui.py`.
+
+### Prepara el celular
+
+1. En el celular, abre **Ajustes > Acerca del teléfono** y toca 7 veces **Número de compilación** (en Xiaomi, **Versión de OS**).
 2. En **Opciones de desarrollador**, activa **Depuración USB**. Conecta el cable y acepta el aviso.
-3. En la computadora:
+3. Al terminar, desactiva la depuración USB.
+
+### ¿Prefieres la terminal?
+
+![Los mismos pasos en una terminal, con un celular simulado](assets/demo.gif)
 
 ```bash
 python phonequiet.py who      # ¿qué apps te mostraron anuncios? no cambia nada
@@ -36,8 +45,6 @@ python phonequiet.py scan     # apps publicitarias de fábrica; no cambia nada
 python phonequiet.py clean    # apaga anuncios, instaladores y rastreadores
 python phonequiet.py undo     # vuelve a encender todo
 ```
-
-En Windows puedes hacer doble clic en `run-windows.bat`: muestra el plan y pregunta antes de tocar algo.
 
 | Además | Qué hace |
 |---|---|
@@ -63,7 +70,7 @@ En cualquier marca busca también instaladores de operadoras y los servicios ocu
 - **Solo toca una lista corta y revisada.** Se salta tu pantalla de inicio, teclado, teléfono y demás apps predeterminadas.
 - **Desactiva, no borra.** Tus datos siguen en el celular.
 - **Guarda un respaldo antes de cada cambio**, así que `undo` funciona aunque se suelte el cable a la mitad.
-- **No envía nada a ningún lado.** El código es un solo archivo legible, sin dependencias.
+- **No envía nada a ningún lado.** Solo se conecta a internet si le pides descargar adb de Google. El código no tiene dependencias.
 
 Aun así, cada celular es distinto. Cambiar apps del sistema es bajo tu propio riesgo.
 
