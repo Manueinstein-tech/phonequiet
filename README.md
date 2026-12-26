@@ -6,7 +6,7 @@
 
 No root. Nothing to install on the phone. One click to undo.
 
-[Español](README.es.md) · [Supported brands](#supported-brands) · [Is it safe?](#is-it-safe)
+**[Website](https://manueinstein-tech.github.io/phonequiet/en/)** · [Español](README.es.md) · [Supported brands](#supported-brands) · [Is it safe?](#is-it-safe)
 
 ![How to use PhoneQuiet: turn on USB debugging, connect the phone, see which app showed an ad and when, open it to uninstall it, and turn off built-in ad apps](assets/how-to.gif)
 

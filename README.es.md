@@ -6,7 +6,7 @@
 
 Sin root. Sin instalar nada en el celular. Un clic para deshacer.
 
-[English](README.md) · [Marcas compatibles](#marcas-compatibles) · [¿Es seguro?](#es-seguro)
+**[Página web](https://manueinstein-tech.github.io/phonequiet/)** · [English](README.md) · [Marcas compatibles](#marcas-compatibles) · [¿Es seguro?](#es-seguro)
 
 ![Cómo usar PhoneQuiet: activar la depuración USB, conectar el celular, ver qué app mostró un anuncio y a qué hora, abrirla para desinstalarla y apagar las apps publicitarias de fábrica](assets/como-usar.gif)
 
